@@ -1,25 +1,23 @@
-// Robots play whole trips so difficulty can be checked for every crew size. Usage: node test/balance.js [trips] [difficulty]
+// Robots ride until they fail, so the difficulty curve can be checked for every crew size.
+// Usage: node test/balance.js [trips] [difficulty] [hands 0-1: how much of a full crew is working]
 import { Sim } from '../js/sim.js';
 import { rng } from '../js/world.js';
-const trips = +process.argv[2] || 6, only = process.argv[3], hands = +process.argv[4] || 1; // hands .6 = a crew that wastes 40% of its time
-for (const diff of only ? [only] : ['chill', 'regular', 'wild']) for (const crew of [1, 2, 3, 4, 6, 8]) {
-  const fails = Array(10).fill(0), mins = []; let brake = 0, legs = 0, stuck = 0;
+const trips = +process.argv[2] || 4, only = process.argv[3], hands = +process.argv[4] || 1;
+for (const diff of only ? [only] : ['chill', 'regular', 'wild']) for (const crew of [1, 2, 4, 8]) {
+  const ends = [], why = {}; let stolen = 0, first = [];
   for (let t = 0; t < trips; t++) {
     const r = rng(t * 97 + crew * 13 + 5), sim = new Sim({ diff, rand: r });
-    // count these robots as people, so the pace is the one a human crew gets
-    for (let i = 0; i < Math.max(1, Math.round(crew * hands)); i++) { const p = sim.join('b' + i, 'B' + i, {}, true); }
-    Object.defineProperty(sim, 'power', { get: () => crew });
-    sim.begin(); let tries = 0, guard = 0;
-    while (sim.run.n < 10 && guard++ < 3e5) {
-      sim.step(1 / 20); sim.out.length = sim.muts.length = sim.evs.length = 0;
-      if (sim.phase === 'fail') { fails[sim.run.n]++; if (++tries > 3) { tries = 0; sim.run.n++; sim.saved = structuredClone(sim.run); } sim.retry(); if (sim.phase === 'over') { sim.run.retries = 0; sim.saved.retries = 0; sim.leg(); } }
-      else if (sim.phase === 'depot') {
-        legs++; tries = 0; if (sim.usedBrake) brake++; mins.push(sim.time / 60);
+    for (let i = 0; i < Math.max(1, Math.round(crew * hands)); i++) sim.join('b' + i, 'B' + i, {}, true);
+    Object.defineProperty(sim, 'power', { get: () => crew }); sim.begin(); let fails = 0, guard = 0, f1 = null;
+    while (fails < 4 && sim.run.n < 40 && guard++ < 4e5) {
+      sim.step(1 / 20); for (const e of sim.evs) if (e[0] === 'stolen') stolen++; sim.out.length = sim.muts.length = sim.evs.length = 0;
+      if (sim.phase === 'fail') { f1 ??= sim.run.n + 1; fails++; why[sim.run.biome] = (why[sim.run.biome] || 0) + 1; sim.retry(); if (sim.phase === 'over') { sim.run.retries = 0; sim.saved.retries = 0; sim.leg(); } }
+      else if (['depot', 'win'].includes(sim.phase)) {
         for (const k of [...sim.shop]) if (sim.price(k) <= sim.run.sparks && k !== 'tinker') { sim.run.sparks -= sim.price(k); sim.run.cars[k] = (sim.run.cars[k] || 0) + 1; }
-        Object.assign(sim.run, sim.routes[r() < .5 ? 0 : 1]); sim.saved = structuredClone(sim.run); sim.leg();
-      } else if (sim.phase === 'win') { legs++; break; }
+        Object.assign(sim.run, sim.routes[Math.floor(r() * 3)]); sim.saved = structuredClone(sim.run); sim.leg();
+      }
     }
-    if (guard >= 3e5) stuck++;
+    ends.push(sim.run.n + 1); first.push(f1);
   }
-  console.log(diff.padEnd(8), 'crew', crew, '| crashes by stop', fails.map(f => (f / trips).toFixed(1)).join(' '), '| min/stop', (mins.reduce((a, b) => a + b, 0) / mins.length).toFixed(1), '| used brakes', Math.round(brake / legs * 100) + '%', stuck ? 'STUCK ' + stuck : '');
+  console.log(diff.padEnd(8), 'crew', crew, '| first derail at stop', first.join(' '), '| 4th derail at stop', ends.join(' '), '| cars stolen', stolen, JSON.stringify(why));
 }

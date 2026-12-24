@@ -19,6 +19,17 @@ An original online co-op game for 1 to 8 friends, played in the browser. Chop wo
 
 Keys can be changed in Settings. Phones get on-screen controls.
 
+## Two ways to play
+
+- **Tool belts**: your tool stays with you and your canteen fills itself.
+- **One of each**: one axe, one pickaxe and one bucket for the whole crew. Pick them up to use them, one thing in your hands at a time. Perks can add spares.
+
+The train gets faster by a fixed percentage every stop, so every trip ends eventually. The game remembers your best.
+
+## Terrain and creatures
+
+Hills, canyons, cliffs and trenches need iron, crystal or coral, which you mine nearby and carry to the obstacle. Fourteen areas have fourteen kinds of creature between them. Run into them to bonk them, dash to hit harder, or throw something.
+
 ## Run it on your computer
 
 `python3 -m http.server` in this folder, then open http://localhost:8000. Nothing to build.
@@ -31,8 +42,9 @@ Free public relay servers introduce the players. After that, everyone connects s
 
 - `js/content.js`: places, route twists, difficulty, perks, train cars, characters, hats
 - `js/sim.js`: the rules, run by the host
+- `js/mobs.js`: how the creatures behave
 - `js/bot.js`: robot helpers
-- `js/render.js`, `js/chars.js`, `js/audio.js`: look and sound, all made in code
-- `npm test`: robots play whole trips and report crashes per stop
+- `js/render.js`, `js/chars.js`, `js/beasts.js`, `js/audio.js`: look and sound, all made in code
+- `npm test`: checks the rules, then robots ride until they derail
 
 Uses [three.js](https://threejs.org) (MIT) and the Grandstander font (OFL), both in `vendor/`.
